@@ -11,8 +11,8 @@ Run from the repository root:
     python3 tests/test_dp_cover.py --show 3        (print up to 3 counterexamples as tree files)
     python3 tests/test_dp_cover.py --trials 10000 --seed 7
 
-Expects area_cover(tree) -> (total_area, cover), a SubjectTree with
-cover.nodes[gate] = (pattern, [input signals]).
+Expects area_cover(tree) -> (total_area, cover, signature), where cover is a SubjectTree
+with cover.nodes[gate] = (pattern, [input signals]) and signature is the cover's signature.
 """
 
 import itertools
@@ -96,8 +96,9 @@ def run_trials(trials, seed):
     for _ in range(trials):
         text = random_tree_text(rng, rng.randint(1, 9), rng.randint(1, 3))
         tree = subject.parse_text(text)
-        total, cover = dp_cover.area_cover(tree)
-        got = (total, dp_signature(tree, cover.nodes, tree.root))
+        total, cover, signature = dp_cover.area_cover(tree)
+        assert signature == dp_signature(tree, cover.nodes, tree.root), text
+        got = (total, signature)
         want = best_cover(tree)
         if got[0] != want[0]:
             bad_area.append((text, got, want))
@@ -139,9 +140,10 @@ class KnownTies(unittest.TestCase):
         tree = subject.parse_text(
             ".inputs x0 x1\n.node n3 AND2 x1 x1\n.node n5 INV x1\n.node n4 AND2 x0 n5\n"
             ".node n2 AND2 n3 n4\n.node n1 INV n2\n.node n0 INV n1\n.root n0\n")
-        total, cover = dp_cover.area_cover(tree)
+        total, cover, signature = dp_cover.area_cover(tree)
         self.assertEqual(total, 12)
-        self.assertEqual(dp_signature(tree, cover.nodes, tree.root), "INV(NAND3(AND2(),INV()))")
+        self.assertEqual(signature, "INV(NAND3(AND2(),INV()))")
+        self.assertEqual(dp_signature(tree, cover.nodes, tree.root), signature)
 
 
 if __name__ == "__main__":

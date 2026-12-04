@@ -21,7 +21,7 @@ import subject
 
 def cmd_map(args):
     tree = subject.parse_file(args.file)
-    area, cover = dp_cover.area_cover(tree)
+    area, cover, _signature = dp_cover.area_cover(tree)
     sys.stdout.write(output.format_cover(area, cover))
     return 0
 

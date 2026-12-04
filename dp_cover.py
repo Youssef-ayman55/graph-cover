@@ -18,12 +18,13 @@ import subject
 
 def area_cover(tree):
     """Find the minimum-area cover of tree.
-    Returns (total_area, cover). cover is a SubjectTree whose nodes are the chosen
-    library gates, and each signal is another gate of the cover or a primary input. 
-    A gate is named after the subject node where its pattern's root sit.
+    Returns (total_area, cover, signature). cover is a SubjectTree whose nodes are the
+    chosen library gates, and each signal is another gate of the cover or a primary input.
+    A gate is named after the subject node where its pattern's root sits.
 
-    This function does not use the alphabetical order for handling ties yet. I will 
-    fix this bug later. For now, it works for the initial tests in the grader.
+    signature describes the cover as PATTERN(child signatures, sorted, comma-separated),
+    leaving out primary inputs, e.g. "INV(NOR2())".  When several covers have the minimum
+    area, the one with the smallest signature (compared with <) is chosen.
 
     """
     order = tree.levelorder()
@@ -31,6 +32,7 @@ def area_cover(tree):
 
     dp = {}
     area = {}
+    sig = {}                        # sig[node] = signature of the best cover of node
     for name in tree.inputs:        
         area[name] = 0
 
@@ -43,8 +45,12 @@ def area_cover(tree):
                 cost = pattern_lib.PATTERN_AREA[pattern]
                 for signal in inputs:
                     cost += area[signal]
-                if node not in area or cost < area[node]:
+                kids = sorted(sig[s] for s in inputs if tree.is_node(s))
+                signature = pattern + "(" + ",".join(kids) + ")"
+                # Smaller area wins; on equal area, the smaller signature wins.
+                if node not in area or (cost, signature) < (area[node], sig[node]):
                     area[node] = cost
+                    sig[node] = signature
                     dp[node] = (pattern, inputs)
 
     # Trace the final tree
@@ -60,6 +66,6 @@ def area_cover(tree):
 
     cover = subject.SubjectTree(inputs=list(tree.inputs), nodes=gates,
                                 root=tree.root, arrival=dict(tree.arrival))
-    return area[tree.root], cover
+    return area[tree.root], cover, sig[tree.root]
 
 
