@@ -97,10 +97,33 @@ class Commands(unittest.TestCase):
     def test_unknown_command(self):
         self.assertNotEqual(run("cover", "x").returncode, 0)
 
-    def test_not_written_yet(self):
-        path = self.write(".inputs a b\n.node n1 AND2 a b\n.node n2 INV n1\n.root n2\n")
-        self.assertNotEqual(run("delay", path).returncode, 0)
-        self.assertNotEqual(run("draw", path, path).returncode, 0)
+    def test_delay_nand2(self):
+        p = run("delay", self.write(".inputs a b\n.node n1 AND2 a b\n.node n2 INV n1\n.root n2\n"))
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(p.stdout, "DELAY 1\nAREA 3\nNAND2 n2\n")
+
+    def test_delay_uses_arrival(self):
+        p = run("delay", self.write(".inputs a b\n.arrival a 5\n"
+                                    ".node n1 AND2 a b\n.node n2 INV n1\n.root n2\n"))
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(p.stdout, "DELAY 6\nAREA 3\nNAND2 n2\n")
+
+    def test_delay_recovers_area_off_the_critical_path(self):
+        # x1 is late, so n1 (through n2) is critical and n3 has slack: the slower, smaller
+        # NAND3 at n3 keeps delay 9 and gives area 18 (the fastest cover there gives 21).
+        text = (".inputs x0 x1\n.arrival x1 3\n"
+                ".node n2 AND2 x1 x1\n.node n1 AND2 x0 n2\n.node n5 AND2 x0 x0\n"
+                ".node n6 INV x1\n.node n4 AND2 n5 n6\n.node n3 INV n4\n"
+                ".node n0 AND2 n1 n3\n.root n0\n")
+        p = run("delay", self.write(text))
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(p.stdout, "DELAY 9\nAREA 18\n"
+                                   "AND2 n0\nAND2 n1\nAND2 n2\nINV n6\nNAND3 n3\n")
+
+    def test_delay_bad_file(self):
+        p = run("delay", self.write(".inputs a\n.node n INV a\n.root n\n.arrival n 2\n"))
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("not a primary input", p.stderr)
 
 
 if __name__ == "__main__":

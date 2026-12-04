@@ -1,20 +1,21 @@
 """Option 5: tree-covering technology mapper.
 
     python3 run.py map FILE            minimum-area cover
-    python3 run.py delay FILE          minimum delay, then area recovery   (not written yet)
-    python3 run.py draw FILE MAPPING   SVG picture of a cover              (not written yet)
+    python3 run.py delay FILE          minimum delay, then area recovery
+    python3 run.py draw FILE MAPPING   SVG picture of a cover (MAPPING: output of map or delay)
 
 The result goes to standard output.  A bad input file or a missing command prints a
 message on standard error and exits non-zero.
 
 This file only handles the commands and the output.  The cover itself is computed in
-dp_cover.py and the input file is read by subject.py.
+dp_cover.py, the input file is read by subject.py and the picture is drawn by draw.py.
 """
 
 import argparse
 import sys
 
 import dp_cover
+import draw
 import output
 import subject
 
@@ -27,13 +28,17 @@ def cmd_map(args):
 
 
 def cmd_delay(args):
-    print("run.py: 'delay' is not implemented yet", file=sys.stderr)
-    return 2
+    tree = subject.parse_file(args.file)
+    delay, area, cover, _signature = dp_cover.delay_cover(tree)
+    sys.stdout.write(output.format_cover(area, cover, delay=delay))
+    return 0
 
 
 def cmd_draw(args):
-    print("run.py: 'draw' is not implemented yet", file=sys.stderr)
-    return 2
+    svg = draw.draw_files(args.file, args.mapping,
+                          lambda m: print(f"run.py: warning: {m}", file=sys.stderr))
+    sys.stdout.write(svg)
+    return 0
 
 
 def main(argv=None):
@@ -60,6 +65,8 @@ def main(argv=None):
         print(f"run.py: cannot read {e.filename}: {e.strerror}", file=sys.stderr)
     except subject.ParseError as e:
         print(f"run.py: {args.file}: {e}", file=sys.stderr)
+    except draw.MappingError as e:
+        print(f"run.py: {args.mapping}: {e}", file=sys.stderr)
     return 1
 
 
