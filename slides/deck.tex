@@ -723,14 +723,16 @@ XNOR2 n07
 \end{frame}
 
 \begin{frame}[label=cmsaresults]{DAGs: CMSA from area-oriented Yosys}
-  \begin{columns}[c]
-    \begin{column}{0.64\textwidth}
-      \includegraphics[width=\textwidth]{cmsa/area.png}
+  \begin{columns}[c, totalwidth=\textwidth]
+    \begin{column}{0.6\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=0.84\textheight, keepaspectratio]{cmsa/area.png}
     \end{column}
-    \begin{column}{0.34\textwidth}
-      \scriptsize Geometric means, 20 circuits, Yosys (area) = 1; smaller = circuits
-      below it\\[2pt]
-      \begin{tabular}{@{}lrrr@{}}
+    \begin{column}{0.37\textwidth}
+      \scriptsize
+      \textbf{Geometric means}, 20 circuits; Yosys (area) $= 1$; \emph{smaller}:
+      circuits below it.\par\smallskip
+      \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}rrr@{}}
         \toprule
         method & area & delay & smaller \\ \midrule
         Yosys (default) & 1.114 & 0.728 & 0 \\
@@ -740,33 +742,37 @@ XNOR2 n07
         CMSA (lbfgsb) & 0.992 & 1.019 & 16 \\
         CMSA (lp) & 0.992 & 0.992 & 16 \\
         \bottomrule
-      \end{tabular}\\[3pt]
-      Best: c432 $-3.2\%$, adder smaller \emph{and} faster (3052 at delay 443 against
-      3066 at 507). No gain on c17, c499, c1355, dec.
+      \end{tabular*}\par\smallskip
+      \textbf{Best}: c432 $-3.2\%$; adder smaller \emph{and} faster (3052 at delay 443
+      against 3066 at 507). No gain on c17, c499, c1355, dec.
       \src{experiments/results/cmsa/summary.md}
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}[label=saresults]{DAGs: simulated annealing from area-oriented Yosys}
-  \begin{columns}[c, totalwidth=0.86\textwidth]
-    \begin{column}{0.48\textwidth}
-      \includegraphics[width=\textwidth]{sa/area.png}
+  \begin{columns}[c, totalwidth=\textwidth]
+    \begin{column}{0.6\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=0.84\textheight, keepaspectratio]{sa/area.png}
     \end{column}
     \begin{column}{0.37\textwidth}
-      \scriptsize\setlength{\tabcolsep}{4pt}Geometric means, 20 circuits, Yosys (area) = 1; smaller = circuits
-      below it\\[2pt]
-      \begin{tabular}{@{}lrrr@{}}
+      \scriptsize
+      \textbf{Geometric means}, 20 circuits; Yosys (area) $= 1$; \emph{smaller}:
+      circuits below it.\par\smallskip
+      \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}rrr@{}}
         \toprule
         method & area & delay & smaller \\ \midrule
         SA (1 s) & 0.993 & 1.015 & 15 \\
         SA (10 s) & 0.986 & 1.011 & 16 \\
         SA (30 s) & \textbf{0.981} & 1.022 & 16 \\
-        4$\times$10 s, start+3 rnd & 0.982 & 1.019 & 17 \\
-        4$\times$10 s, 4 seeds & 0.983 & 1.017 & 16 \\
+        4 chains, mixed & 0.982 & 1.019 & 17 \\
+        4 chains, seeds & 0.983 & 1.017 & 16 \\
         \bottomrule
-      \end{tabular}\\[3pt]
-      Best: c6288 $-6.8\%$ (6076 against 6517), c432 $-4.3\%$, bar $-3.6\%$.
+      \end{tabular*}\par\smallskip
+      \emph{4 chains}: 10 s each in parallel, best kept; \emph{mixed}: the start and 3
+      random covers; \emph{seeds}: the start, 4 seeds.\par\smallskip
+      \textbf{Best}: c6288 $-6.8\%$ (6076 against 6517), c432 $-4.3\%$, bar $-3.6\%$.
       div: $-2\%$ area but $+29\%$ delay.
       \src{experiments/results/sa/summary.md}
     \end{column}

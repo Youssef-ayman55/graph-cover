@@ -178,7 +178,7 @@ def plot(rows):
         methods = [m for m in methods if m not in singles[:-2]]
     circs = list(dict.fromkeys(r["circuit"] for r in rows))
     by = {(r["circuit"], r["method"]): r for r in rows}
-    fig, ax = plt.subplots(figsize=(11, 4.8))
+    fig, ax = plt.subplots(figsize=(7.2, 5.4))      # sized for a slide
     n = min(len(methods), len(COLORS))
     for i, m in enumerate(methods[:n]):
         xs, ys = [], []
@@ -190,17 +190,18 @@ def plot(rows):
                    edgecolors="white", linewidths=1)
     ax.axhline(1.0, color="#555555", linewidth=1, linestyle="--", zorder=2)
     ax.set_xticks(range(len(circs)))
-    ax.set_xticklabels(circs, rotation=45, ha="right")
+    ax.set_xticklabels(circs, rotation=60, ha="right", fontsize=9)
     ax.set_ylabel("area / area-oriented Yosys area")
-    ax.set_title("Area relative to area-oriented Yosys, the start (dashed line; lower is "
-                 "better)", loc="left",
-                 fontsize=11)
+    ax.set_title("Area relative to area-oriented Yosys (dashed line = the start; lower "
+                 "is better)", loc="left", fontsize=10)
     ax.grid(axis="y", color="#e5e5e5", linewidth=0.8, zorder=0)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
-    ax.legend(frameon=False, ncol=n + 1, loc="upper left", bbox_to_anchor=(0, -0.28))
+    ax.legend(frameon=False, ncol=3, fontsize=8.5, loc="upper center",
+              bbox_to_anchor=(0.5, -0.3), columnspacing=1.2, handletextpad=0.3)
     fig.tight_layout()
-    fig.savefig(os.path.join(OUT, "area.png"), dpi=150)
+    fig.savefig(os.path.join(OUT, "area.png"), dpi=200, bbox_inches="tight",
+                pad_inches=0.03)
     plt.close(fig)
 
 
