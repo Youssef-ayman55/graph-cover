@@ -1,0 +1,31 @@
+% Shared preamble of slides.tex (full deck) and presentation.tex (10-minute talk).
+\usetheme[progressbar=frametitle, numbering=fraction, sectionpage=none]{metropolis}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{amsmath, amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+\usepackage{xcolor}
+\graphicspath{{figures/}{../experiments/results/}}
+
+\definecolor{blu}{HTML}{257DE0}
+\definecolor{ora}{HTML}{F47230}
+\definecolor{grn}{HTML}{00B894}
+\definecolor{gry}{HTML}{6B6B6B}
+\setbeamercolor{alerted text}{fg=ora}
+\setbeamerfont{footnote}{size=\tiny}
+
+\newif\iftalk  % true in presentation.tex: frames only the talk shows
+\newcommand{\src}[1]{\par\vfill{\tiny\color{gry}#1}}
+\tikzset{
+  nd/.style={draw, rounded corners=2pt, minimum width=9mm, minimum height=5mm,
+             font=\scriptsize, inner sep=1pt},
+  pi/.style={draw, ellipse, minimum width=6mm, minimum height=4mm, font=\scriptsize,
+             fill=black!5, inner sep=1pt},
+  ed/.style={-{Latex[length=1.6mm]}, thick},
+}
+
+\title{Tree-covering technology mapping}
+\subtitle{CSCE 3304 Digital Design II, Project 2, Option 5}
+\author{Youssef Ayman}
+\date{December 2026}

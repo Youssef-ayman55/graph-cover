@@ -1,0 +1,10 @@
+# LaTeX build files; the decks are committed as ../slides.pdf and ../presentation.pdf
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+/slides.pdf
+/presentation.pdf

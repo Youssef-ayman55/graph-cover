@@ -21,9 +21,10 @@ INV row stops two phases of a node from being made from each other.  With tight=
 area-optimal cover: at most one gate per node over both phases (a second gate is never
 cheaper than an INV from the first), and an input is needed by the sum of the node's
 matches that read it, not by each one alone.  Any 0/1 solution is a netlist (follow the
-outputs).  This is the binate-covering form of DAG covering (R. Rudell, "Logic
-Synthesis for VLSI Design," PhD thesis, UC Berkeley, 1989).  Everything is written as
-G w >= b with w = (x, z) in [0,1].
+outputs).  The idea is the binate-covering form of DAG covering (R. Rudell, "Logic
+Synthesis for VLSI Design," PhD thesis, UC Berkeley, 1989), written here as linear rows
+with signal variables; DagProblem.__init__ explains each row and what is not Rudell's.
+Everything is written as G w >= b with w = (x, z) in [0,1].
 
 Continuous solvers (the "construct" step of CMSA), each followed by extraction:
   * adam, lbfgsb: augmented Lagrangian.  With costs scaled so the greedy cover costs 1,
@@ -130,6 +131,66 @@ class DagProblem:
         self.n = self.n_x + len(signals)
         self.outputs = list(dag.outputs)
 
+        # ---- The 0/1 program ----------------------------------------------------------
+        # Signals.  s = 2v + p is node v of the Dag in phase p (p = 1: complemented), as
+        # in AIGER literals.  A primary input's positive phase is free (self.free); every
+        # other signal must be made by a gate.
+        #
+        # Matches.  Match j makes signal target[j] with gate[j] (area cost[j]) from the
+        # signals inputs[j].  They come from three places: for each AND node v, phase p
+        # and 5-input cut of v, every library gate whose function, under some order and
+        # phases of its pins, equals the cut's function (complemented for p = 1); the
+        # `extra` gates (Yosys's own gates, so its netlist is a feasible point); and,
+        # for every signal, an INV that reads the other phase of the same node.  A
+        # match reads only cut leaves, which lie below its node, so apart from the INVs
+        # no set of matches can form a cycle.
+        #
+        # Variables.  w = (x, z):
+        #     x_j in {0, 1}   match j is used (integer in the ILP)
+        #     z_s in [0, 1]   signal s is available (continuous: the rows below
+        #                     force it to 0 or 1 wherever it matters)
+        # Objective.  minimise sum_j cost_j x_j: the area.  Delay is not in the program.
+        #
+        # Rows (each one is a row of G w >= b, built below with the same numbers):
+        #  (1) producer      z_s <= sum of x_j over the matches that make s (its INV
+        #                    included): a signal is available only if a used match
+        #                    makes it.
+        #  (2) input         x_j <= z_s for each input s of match j that is not free: a
+        #                    used match needs its inputs.  With tight=True this row is
+        #                    kept only for BUFs and the inputs' INVs; (5) replaces it for
+        #                    the gates at AND nodes.
+        #  (3) INV           x_INV(v,p) <= sum of x_j over the non-INV matches of (v, 1-p):
+        #                    an INV reads a real gate.  (2) would only ask for z of the
+        #                    other phase, which that phase's INV can supply, so the two
+        #                    INVs of a node could "make" each other from nothing.
+        #  (4) one gate      sum of x_j over the non-BUF, non-INV matches of v, both phases
+        #      (tight)       together, <= 1.  This loses no area-optimal cover: if a cover
+        #                    has gates at both phases of v, replacing one by an INV of the
+        #                    other costs 2 (INV, the cheapest gate) instead of at least 3,
+        #                    and only frees the replaced gate's inputs.  It can cost
+        #                    delay (one more level), which the program does not see.
+        #  (5) shared input  z_s >= sum of x_j over the gates at v that read s, for each
+        #      (tight)       node v and signal s.  By (4) at most one of those x_j is 1, so
+        #                    on 0/1 points this says the same as (2); in the relaxation it
+        #                    is stronger (several fractional matches of one node reading s
+        #                    need z_s >= their sum, not only >= the largest).
+        #  (6) output        z_s >= 1 for each primary output s (not a constant or free).
+        #
+        # Any 0/1 point is a netlist: from each output take a used match that makes it
+        # ((1), (6)), then a used match for each of its inputs ((2), (5)), and so on; (3)
+        # stops the INV loops, and every other match goes down the Dag, so this ends.
+        # Without (4) and (5) the LP can make each phase of a node half a gate, each half
+        # feeding the other phase through an INV, so the gates' inputs are needed only at
+        # 1/2 and the bound decays level by level (the comment at the rows says the same).
+        #
+        # Where it comes from: R. Rudell's thesis (1989) states DAG covering as binate
+        # covering, with one variable per match, clauses saying what must be made, and
+        # clauses saying a used match implies a used producer of each of its inputs.
+        # Here the same idea is written as linear rows with a variable z_s per signal
+        # in between (one row per producer set and one per input, instead of one clause
+        # per match and input), over ABC-style matches (cuts, Boolean matching, both
+        # phases).  Rows (3) to (5), the two phases and the extra matches are this
+        # code's, not Rudell's.
         rows, cols, vals, b = [], [], [], []
 
         def row(entries, rhs):
@@ -141,15 +202,15 @@ class DagProblem:
             b.append(rhs)
 
         avail = {s: list(by_signal.get(s, ())) + [inv_of[s]] for s in signals}
-        for s in signals:                                   # z_s <= sum of producers
+        for s in signals:                                   # (1) z_s <= sum of producers
             row([(j, 1.0) for j in avail[s]] + [(self.z_of[s], -1.0)], 0.0)
         for j in range(self.n_x):
-            if self.is_inv_pair[j]:                         # INV from the other phase
+            if self.is_inv_pair[j]:                         # (3) INV from the other phase
                 other = inputs[j][0]
                 row([(i, 1.0) for i in by_signal[other]] + [(j, -1.0)], 0.0)
             elif not tight or gate[j] == "BUF" or target[j] >> 1 < dag.first_and:
                 for s in set(inputs[j]):
-                    if s not in self.free:                  # x_j <= z_s
+                    if s not in self.free:                  # (2) x_j <= z_s
                         row([(self.z_of[s], 1.0), (j, -1.0)], 0.0)
         if tight:
             # At most one gate per node, over both phases (BUF wires excepted): a second
@@ -160,16 +221,16 @@ class DagProblem:
             # needed only at 1/2, and the bound decays level by level.
             for v in range(dag.first_and, len(dag.fanins)):
                 gates_at = [j for p in (0, 1) for j in by_signal[2 * v + p] if gate[j] != "BUF"]
-                row([(j, -1.0) for j in gates_at], -1.0)
+                row([(j, -1.0) for j in gates_at], -1.0)            # (4) one gate
                 readers = {}
                 for j in gates_at:
                     for s in set(inputs[j]):
                         if s not in self.free:
                             readers.setdefault(s, []).append(j)
                 for s, js in readers.items():
-                    row([(self.z_of[s], 1.0)] + [(j, -1.0) for j in js], 0.0)
+                    row([(self.z_of[s], 1.0)] + [(j, -1.0) for j in js], 0.0)  # (5)
         for lit in set(self.outputs):
-            if lit > 1 and lit not in self.free:            # outputs must be made
+            if lit > 1 and lit not in self.free:            # (6) outputs must be made
                 row([(self.z_of[lit], 1.0)], 1.0)
         self.G = sp.csr_matrix((vals, (rows, cols)), shape=(len(b), self.n))
         self.Gt = self.G.T.tocsr()

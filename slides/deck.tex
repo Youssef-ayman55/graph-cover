@@ -1,0 +1,879 @@
+% Every frame of the full deck.  presentation.tex keeps some of them by label.
+% Numbers come from files the code wrote: experiments/results/report/summary.md and
+% grade.txt, experiments/results/{trees,trees_cuts,cmsa,sa}/summary.md.
+
+\begin{frame}[label=title]
+  \titlepage
+\end{frame}
+
+% =====================================================================================
+\section{The problem}
+
+\begin{frame}[label=why]{Technology mapping: where it sits and why it matters}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{tikzpicture}[node distance=4.5mm, every node/.style={font=\small}]
+        \node[nd, minimum width=40mm] (a) {RTL (Verilog)};
+        \node[nd, minimum width=40mm, below=of a] (b) {technology-independent logic};
+        \node[nd, minimum width=40mm, below=of b, fill=ora!20, draw=ora] (c) {\textbf{technology mapping}};
+        \node[nd, minimum width=40mm, below=of c] (d) {placement, routing};
+        \node[nd, minimum width=40mm, below=of d] (e) {layout (GDS)};
+        \foreach \x/\y in {a/b, b/c, c/d, d/e} \draw[ed] (\x) -- (\y);
+        \node[right=2mm of b, font=\scriptsize, text width=22mm, gry] {AND2 / INV network};
+        \node[right=2mm of c, font=\scriptsize, text width=22mm, gry] {library cells};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}
+        \item Synthesis first builds logic out of simple AND2 and INV nodes (the
+              \emph{subject graph}).
+        \item Mapping replaces groups of those nodes by \alert{real library cells}
+              (NAND2, AOI21, XOR2, \dots), each with an area and a delay.
+        \item The cells chosen here set the chip's area and much of its speed; later
+              steps (placement, sizing) can only partly repair a poor choice.
+        \item This project: map a \emph{tree} optimally, for minimum area (\texttt{map})
+              or minimum delay, then area (\texttt{delay}).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile, label=io]{Inputs, outputs and rules}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \textbf{Input}: a subject tree (\texttt{aoi21.txt})
+\begin{verbatim}
+.inputs a b c
+.node t1 AND2 b c
+.node t2 INV t1
+.node t3 INV a
+.node t4 AND2 t3 t2
+.root t4
+\end{verbatim}
+      optional \texttt{.arrival x t} per input (default 0)
+
+      \medskip
+      \textbf{Output} of \texttt{run.py map}
+\begin{verbatim}
+AREA 4
+AOI21 t4
+\end{verbatim}
+      \texttt{delay} adds a \texttt{DELAY} line first.
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \textbf{Rules}
+      \begin{itemize}\small
+        \item Cover every node exactly once with the nine patterns; a pattern's root
+              sits on a node, its inputs are nodes or primary inputs.
+        \item AND2 is commutative: a pattern's AND2 may match the subject's inputs in
+              either order.
+        \item A repeated pattern input (XOR2, XNOR2) must be the \emph{same primary
+              input}.
+        \item Area = sum of pattern areas. Arrival of a gate = its delay + its latest
+              input; delay = the root's arrival.
+        \item Ties: the cover with the smallest \emph{signature}, e.g.\ \texttt{INV(NOR2())}.
+        \item \texttt{draw}: an SVG picture of a cover.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=library]{The pattern library}
+  \centering
+  \includegraphics[width=0.92\textwidth, trim=0 615 0 0, clip]{handout_patterns.png}
+  \src{Figure from the project handout. (area, delay) per pattern: INV (2,1), NAND2 (3,1),
+       AND2 (4,2), NOR2 (3,2), NAND3 (4,2), AOI21 (4,2), OAI21 (4,2), XNOR2 (8,3), XOR2 (8,3).}
+\end{frame}
+
+% =====================================================================================
+\section{My solution}
+
+\begin{frame}[label=structure]{Code and data structures}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        file & role \\ \midrule
+        \texttt{subject.py} & parse a tree file \\
+        \texttt{pattern\_lib.py} & the nine patterns, matching \\
+        \texttt{dp\_cover.py} & area DP and timing DP \\
+        \texttt{output.py} & the output lines \\
+        \texttt{draw.py} & the SVG picture \\
+        \texttt{run.py} & commands \texttt{map}, \texttt{delay}, \texttt{draw} \\
+        \bottomrule
+      \end{tabular}
+      \medskip
+
+      Standard library only; \texttt{experiments/} holds the alternatives study.
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{itemize}\small
+        \item \textbf{SubjectTree}: inputs, \texttt{nodes[name] = (kind, children)}, root,
+              arrival times; post-order and level-order walks.
+        \item \textbf{Pattern}: a nested tuple, e.g.\ AOI21 =
+              \texttt{(AND2, (INV, a), (INV, (AND2, b, c)))}.
+        \item \textbf{Match}: a binding \emph{pattern variable $\to$ subject signal};
+              one pattern can fit a node in several ways.
+        \item \textbf{DP tables}: per node, the best (area, signature, pattern, inputs);
+              in timing mode one entry per arrival time.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=matching]{Pattern matching}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \texttt{\_match(tree, pattern, node, binding)} walks the pattern and the subject
+      together and returns \emph{every} binding that fits:
+      \begin{itemize}\small
+        \item pattern variable: bind it to the subject signal; if it is already bound
+              (XOR2's repeated $a$, $b$), it must be the \emph{same primary input};
+        \item INV: the subject node must be an INV; continue into its child;
+        \item AND2: the subject node must be an AND2; try \alert{both} orders of its
+              two children.
+      \end{itemize}
+      Each distinct set of bound inputs is one \emph{way} the pattern fits.
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \textbf{Cost.} A pattern has at most 4 AND2s (XOR2), so at most $2^4$ orders
+      are tried per node: matching is $O(1)$ per (node, pattern), and $O(n)$ for the
+      tree.
+
+      \medskip
+      \textbf{Why both orders}: the subject tree may list an AND2's inputs in the other
+      order than the pattern (measured in the Results section).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=areadp]{Area mode: dynamic programming}
+  Visit the nodes leaves-first (reversed level order). For node $v$:
+  \[
+    \mathrm{DP}(v) = \min_{\text{pattern } P,\ \text{way } w \text{ at } v}
+    \Big( \mathrm{area}(P) + \sum_{s \in \mathrm{inputs}(w)} \mathrm{DP}(s) \Big),
+    \qquad \mathrm{DP}(\text{primary input}) = 0
+  \]
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}\small
+        \item On a tree the inputs' subtrees are disjoint, so the best cover of $v$ is
+              built from the best covers of its pattern inputs: the DP is
+              \alert{optimal}.
+        \item Ties: compare (area, signature); the signature is built bottom-up, so the
+              smallest one is kept at every node.
+        \item Then follow the chosen patterns down from the root.
+      \end{itemize}
+      \textbf{Complexity}: $O(n \cdot 9 \cdot \text{ways})$ = linear in the tree size.
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \small\textbf{Example} (\texttt{aoi21.txt})\\[2pt]
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        node & best & DP \\ \midrule
+        t1 = AND2(b,c) & AND2 & 4 \\
+        t2 = INV t1 & NAND2(b,c) & 3 \\
+        t3 = INV a & INV & 2 \\
+        t4 = AND2(t3,t2) & \textbf{AOI21}(a,b,c) & \textbf{4} \\
+        \bottomrule
+      \end{tabular}\\[3pt]
+      {\scriptsize At t4: AND2 $4{+}2{+}3=9$, NOR2(a,t1) $3{+}4=7$, AOI21 $4$.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=timingdp]{Timing mode: one entry per arrival time}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      Each node keeps a table
+      \(\;T_v[t] = \) the best (area, signature) of a cover of $v$'s subtree whose
+      output arrives at $t$.
+      \begin{itemize}\small
+        \item Input $x$: one entry, $T_x[\mathrm{arrival}(x)] = 0$.
+        \item For pattern $P$ (delay $d$) at $v$ and a target $t$: every input $s$ must
+              arrive by $t-d$; take its smallest-area entry that does.
+        \item Targets: $d + $ (each arrival an input can have), at least the earliest
+              possible.
+        \item Root: the smallest $t$ = minimum delay; its entry = the smallest area at
+              that delay (area recovery), then the signature.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \textbf{Complexity}: with $K$ arrival times kept per signal, each (node, pattern,
+      way) tries $O(K)$ targets and scans $O(K)$ entries per input:
+      \[ O(n \cdot K^2). \]
+      $K$ is bounded by the number of distinct arrival times, which grows with the
+      tree's depth (measured in the Results section).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=draw]{Visualization and the grader}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=0.75\textheight, keepaspectratio]{aoi21_map.pdf}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \small
+      \texttt{run.py draw FILE MAPPING} draws the tree, colours each pattern of the cover,
+      thick lines inside one pattern, the root arrival and a legend; every node name is
+      a \texttt{<text>}.
+
+      \medskip
+      \texttt{grade.py cover} on the submitted code:\\[3pt]
+      \begin{tabular}{@{}lr@{}}
+        \toprule
+        core cases (nand2, nor2, xor2, notxor) & 4/4 \\
+        full cases (aoi21, late timing) & 2/2 \\
+        visualization (aoi21 draw) & 1/1 \\
+        \midrule
+        automatic score & \textbf{50 / 50} \\
+        \bottomrule
+      \end{tabular}
+      \src{experiments/results/report/grade.txt}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile, label=demo]{Demo: \texttt{run.py} on the public case \texttt{late.txt}}
+  \begin{columns}[T]
+    \begin{column}{0.3\textwidth}
+      \small\texttt{python3 run.py delay late.txt}
+\begin{verbatim}
+DELAY 8
+AREA 14
+AOI21 n10
+INV n01
+INV n04
+NAND2 n03
+NAND2 n06
+\end{verbatim}
+      \scriptsize Expected (reference): DELAY 8, AREA 14, the same five lines: \textbf{PASS}.
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \small\texttt{python3 run.py map late.txt}
+\begin{verbatim}
+AREA 11
+NOR2 n10
+XNOR2 n07
+\end{verbatim}
+      \scriptsize Area mode: the minimum area, 11 (every one of the 25 covers checked).
+
+      \medskip
+      \scriptsize All six public cases and the \texttt{draw} check pass: 50/50 on
+      \texttt{grade.py}.
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \centering
+      \includegraphics[height=0.7\textheight]{late_delay.pdf}\
+      \scriptsize \texttt{run.py draw} of the timing cover
+    \end{column}
+  \end{columns}
+  \src{experiments/results/report/late\_delay.txt, late\_map.txt, grade.txt}
+\end{frame}
+
+% =====================================================================================
+\section{Results}
+
+\begin{frame}[label=late]{\texttt{late.txt}: area cover against timing cover}
+  \begin{columns}[c]
+    \begin{column}{0.3\textwidth}
+      \centering
+      \includegraphics[height=0.66\textheight]{late_map.pdf}\\
+      \scriptsize \texttt{map}: area \textbf{11}, arrival \textbf{9}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \centering
+      \includegraphics[height=0.66\textheight]{late_delay.pdf}\\
+      \scriptsize \texttt{delay}: area \textbf{14}, arrival \textbf{8}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \scriptsize Inputs: \alert{c and e arrive at 4}, f at 2.
+      \begin{itemize}\scriptsize
+        \item Area: XNOR2(c,f), then NOR2 with e. c's path: XNOR2 (3) + NOR2 (2), so
+              $4+3+2 = 9$.
+        \item Timing: the XNOR split into INVs and NAND2s, one AOI21 on top. c's path:
+              INV (1) + NAND2 (1) + AOI21 (2), so $4+4 = 8$; e enters the AOI21
+              directly.
+        \item The late input \textbf{c} made the covers differ: one time unit
+              costs 3 area.
+      \end{itemize}
+      \src{experiments/results/report/summary.md; expected: DELAY 8, AREA 14.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=curve]{\texttt{late.txt}: minimum area for each root arrival}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\textwidth]{report/late_curve.png}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \small
+      \begin{tabular}{@{}ccc@{}}
+        \toprule
+        arrival & min area at & min area by \\ \midrule
+        8 & 14 & 14 \\
+        9 & 11 & 11 \\
+        10 & 15 & 11 \\
+        11 & 15 & 11 \\
+        12 & 20 & 11 \\
+        13 & 25 & 11 \\ \bottomrule
+      \end{tabular}
+
+      \medskip
+      {\footnotesize \emph{at}: arriving exactly then (the line); \emph{by}: then or
+      earlier. All 25 covers listed (same matcher). Arriving after 9 never saves area:
+      only the two modes' covers are worth having. Both DP answers agree.}
+      \src{experiments/report\_items.py}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=oneorder]{Matching AND2 inputs in one order only}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      A variant matcher tries each pattern AND2's inputs in the pattern's order only;
+      the same DP runs on top of it.
+
+      \medskip
+      \small
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        tree & both orders & one order \\ \midrule
+        \texttt{aoi21.txt} & 4 (AOI21) & 4 (AOI21) \\
+        t4's inputs swapped & 4 (AOI21) & \alert{7} (NOR2 + AND2) \\
+        other public cases & same & same \\
+        \bottomrule
+      \end{tabular}
+      \src{experiments/results/report/summary.md (item 3)}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \small
+      Swapped tree: \texttt{t4 = AND2(t2, t3)} with \texttt{t2 = INV(AND2(b,c))},
+      \texttt{t3 = INV a}.
+      \begin{itemize}\small
+        \item AOI21 = \texttt{AND2(INV a, INV(AND2 b c))} expects the plain INV
+              \emph{first}; in one order its left side meets \texttt{t2} and fails.
+        \item The best cover left is NOR2(t1, a) over AND2(b,c): $3 + 4 = 7$.
+        \item On \texttt{aoi21.txt} itself the tree lists the inputs in the pattern's
+              order, so nothing is missed: the miss needs a tree of our own.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=runtime]{Run time of both modes}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \includegraphics[width=\textwidth]{report/runtime.png}\\[4pt]
+      \scriptsize
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        about 2000 nodes & area mode s & timing mode s & $K$ mean / max \\ \midrule
+        deep & 0.022 & 0.132 & 9.7 / 32 \\
+        balanced & 0.021 & 0.027 & 1.4 / 5 \\ \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\scriptsize
+        \item Area mode: linear, 21 ms at 2000 nodes.
+        \item Timing mode: $O(n K^2)$. In deep trees (depth $\approx n/2$) the number
+              of arrival times kept per signal $K$ grows with $n$, so it is 6$\times$
+              slower; in balanced trees $K \approx 1.4$ and it stays near area mode.
+        \item The spread of input arrivals (0, 0..10, 0..50) barely changes $K$ here.
+      \end{itemize}
+      \src{experiments/results/report/runtime.csv; median of 3 runs, this laptop.
+           $K$ = arrival times kept per signal read.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================================
+\section{Research and alternatives}
+
+\begin{frame}[label=reading]{Published approaches}
+  \small
+  \begin{itemize}
+    \item \textbf{Tree covering by dynamic programming.} K.~Keutzer, ``DAGON: Technology
+          binding and local optimization by DAG matching,'' \emph{DAC} 1987. Splits the
+          network into trees at multi-fanout nodes and covers each tree optimally with
+          tree pattern matching from code generation: the method of this project.
+    \item \textbf{Area and delay covering; DAG covering as binate covering.} R.~Rudell,
+          ``Logic Synthesis for VLSI Design,'' PhD thesis, UC Berkeley, 1989. Tree
+          covering for area and for delay, and DAG covering stated exactly as a 0/1
+          covering problem: a variable per match, clauses ``outputs are made'' and ``a
+          used match's inputs are made''.
+    \item \textbf{Cut-based mapping (ABC).} A.~Mishchenko, S.~Chatterjee, R.~Brayton,
+          ``Improvements to technology mapping for LUT-based FPGAs,'' \emph{FPGA} 2006;
+          A.~Mishchenko, S.~Cho, S.~Chatterjee, R.~Brayton, ``Combinational and
+          sequential mapping with priority cuts,'' \emph{ICCAD} 2007. Maps the DAG
+          directly: enumerate $k$-input cuts per node, match cells by function, choose
+          for delay, then recover area with \emph{exact area} (reference counts).
+    \item \textbf{Open-source tool.} Yosys (C.~Wolf, \url{https://yosyshq.net/yosys/})
+          calls ABC (Berkeley, \url{https://github.com/berkeley-abc/abc}) with its
+          default script ending in the mapper \texttt{\&nf}; run on the same library.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[label=borrowed]{Methods I built on, and what I built}
+  \small
+  \begin{itemize}
+    \item S.~Liao, S.~Devadas, ``Solving covering problems using LPR-based lower
+          bounds,'' \emph{DAC} 1997: covering as an integer program; the LP relaxation
+          for bounds.
+    \item C.~Blum, P.~Pinacho, M.~L\'opez-Ib\'a\~nez, J.~A.~Lozano, ``Construct, Merge,
+          Solve \& Adapt,'' \emph{Computers \& Operations Research} 65, 2016: CMSA.
+    \item S.~Kirkpatrick, C.~D.~Gelatt, M.~P.~Vecchi, ``Optimization by simulated
+          annealing,'' \emph{Science} 220, 1983.
+  \end{itemize}
+  \medskip
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    alternative & what it is & where it ran \\ \midrule
+    greedy & cheapest match first, no look-ahead & trees, DAGs \\
+    ILP / LP + \textbf{CMSA} & exact program; LP, then exact search in a merged region & trees, DAGs \\
+    \textbf{simulated annealing} & local search on the cover, ABC's exact-area move & trees, DAGs \\
+    Yosys / ABC & the open-source mapper, default and area-oriented & DAGs \\
+    \bottomrule
+  \end{tabular}
+  \src{Code: experiments/ (README.md says how to run each experiment).}
+\end{frame}
+
+\begin{frame}[label=ilptree]{Covering as an integer program (on a tree)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{enumerate}\small
+        \item List every \textbf{placement} $P_j$: a pattern, a node, a way it fits
+              (exactly the DP's matches). Cost $c_j$ = its area.
+        \item $x_j \in \{0,1\}$: placement $j$ is used.
+        \item Incidence matrix $A$: $A_{ij} = 1$ if $P_j$ covers node $i$.
+      \end{enumerate}
+      \[
+        \min\; c^\top x \quad \text{s.t.}\quad A x = \mathbf 1,\;\; x \in \{0,1\}^n
+      \]
+      \small \emph{Every node is covered exactly once.}
+
+      \medskip
+      \textbf{Why this is enough on a tree}: if $P_j$ reads node $s$ and $s$ were not
+      the root of the placement covering it, that placement would also cover $s$'s
+      parent, which $P_j$ covers: a double cover. So every exact cover is a valid
+      netlist.
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \small \textbf{\texttt{aoi21.txt}} (some placements)\\[3pt]
+      \begin{tabular}{@{}l|cccc@{}}
+        & t1 & t2 & t3 & t4 \\ \hline
+        AND2 @t1 (4) & 1 & & & \\
+        NAND2 @t2 (3) & 1 & 1 & & \\
+        INV @t2 (2) & & 1 & & \\
+        INV @t3 (2) & & & 1 & \\
+        NOR2 @t4 (3) & & 1 & 1 & 1 \\
+        AOI21 @t4 (4) & 1 & 1 & 1 & 1 \\
+      \end{tabular}\\[4pt]
+      Optimum: AOI21 alone, area 4.
+
+      \medskip
+      Solved exactly with HiGHS (\texttt{scipy.optimize.milp}); its \textbf{LP
+      relaxation} ($0 \le x \le 1$) came out at the DP's area on \alert{every tree we
+      ran}.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=cmsa]{CMSA: Construct, Merge, Solve \& Adapt}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      The full ILP gets slow on large inputs; CMSA solves it exactly on a
+      \emph{small region} that good solutions point to.
+      \begin{enumerate}\small
+        \item \textbf{Construct}: covers from the LP relaxation (rounded, plus 10
+              randomized roundings), the greedy cover and a given start.
+        \item \textbf{Merge}: for $m \in \{3,5,8,13\}$, the union of the matches used by
+              the $m$ best covers.
+        \item \textbf{Solve}: the ILP restricted to each merged set (HiGHS, 10 s each,
+              in parallel worker processes).
+        \item \textbf{Adapt}: keep the best.
+      \end{enumerate}
+      Every merged set contains the best cover so far, so CMSA is never worse than its
+      start.
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{tikzpicture}[node distance=3mm, every node/.style={font=\scriptsize}]
+        \node[nd, minimum width=34mm] (c) {LP + roundings, greedy, start};
+        \node[nd, minimum width=34mm, below=of c] (r) {rank covers by area};
+        \node[nd, minimum width=34mm, below=of r] (m) {merge the $m$ best: 3, 5, 8, 13};
+        \node[nd, minimum width=34mm, below=of m, fill=blu!12] (s) {4 restricted ILPs (parallel)};
+        \node[nd, minimum width=34mm, below=of s] (b) {best cover};
+        \foreach \x/\y in {c/r, r/m, m/s, s/b} \draw[ed] (\x) -- (\y);
+      \end{tikzpicture}
+      \src{experiments/dag\_cover.py (cmsa), Blum et al.\ 2016}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=sa]{Simulated annealing on the cover}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}\small
+        \item \textbf{State}: a cover: the match of every \emph{live} signal, and a
+              reference count per signal (how many live matches read it).
+        \item \textbf{Move}: pick a live signal; give it another of its matches.
+              Inputs the new match reads gain a reference (a newly needed one gets the
+              cheapest match); the old one's lose one: a signal that drops to 0 is freed
+              with everything only it needed (ABC's \emph{exact area} ref/deref).
+        \item \textbf{Accept} a change $\Delta$ in area if $\Delta \le 0$, else with
+              probability $e^{-\Delta/T}$; undo otherwise.
+        \item \textbf{Cool} $T$ geometrically over the time budget: from ``the average
+              uphill move is accepted half the time'' to ``an INV's area is accepted 1 in
+              1000''. Return the best cover seen.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \small
+      \begin{itemize}
+        \item Every state is a valid cover; a move only touches the logic it changes:
+              about 150{,}000 moves/s on c432.
+        \item Never worse than its start.
+        \item Variants: 1, 10, 30 s; 4 parallel chains (start + 3 random covers, or 4
+              seeds).
+      \end{itemize}
+      \src{experiments/sa.py; Kirkpatrick et al.\ 1983; Mishchenko et al.\ 2006 (exact area)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=treesetup]{Alternatives against the DP on trees: setup}
+  \begin{itemize}
+    \item \textbf{Inputs}: the six public cases, and generated read-once trees of 50,
+          100, 200, 500, 1000, 2000 nodes, deep (depth $\approx n/2$) and balanced
+          (depth $\approx \log n$), 3 seeds each (\texttt{gen\_trees.py}).
+    \item \textbf{Same matches as the DP}: greedy, LP, SA and CMSA choose among the
+          placements \texttt{pattern\_lib.match} finds, so the DP's area is the optimum
+          and they can at best equal it.
+    \item \textbf{Methods}: DP (\texttt{area\_cover}, and \texttt{run.py map} end to end),
+          greedy, LP relaxation, SA 1 s and 10 s (from greedy), CMSA with the LP.
+    \item Every result is simulated against the tree; area and delay recomputed from the
+          library.
+  \end{itemize}
+  \src{experiments/run\_trees.py. The ILP code states the cover in the DAG form shown
+       later; on a tree it has the same covers and the same optimum.}
+\end{frame}
+
+\begin{frame}[label=treeresults]{Trees: area and run time}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\textwidth]{trees/area.png}\\
+      \includegraphics[width=\textwidth]{trees/time.png}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \tiny
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        2000 nodes, median & area \% DP & seconds \\ \midrule
+        DP & 100.0 & 0.09 \\
+        greedy (deep / bal.) & 144 / 128.5 & 0.11 \\
+        LP relaxation & 100.0 & 0.27--0.48 \\
+        SA 1 s & 100.5 & 1.1 \\
+        SA 10 s & 100.0 & 10.1 \\
+        CMSA (LP) & 100.0 & 1.3 \\
+        \bottomrule
+      \end{tabular}
+      \src{experiments/results/trees/summary.md}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\iftalk
+% Talk only: the full deck has a slide for each of these.
+\begin{frame}[label=altbrief]{Two searches on the same program}
+  \begin{itemize}
+    \item \textbf{CMSA} (Construct, Merge, Solve \& Adapt; Blum et al.\ 2016): build
+          covers (the LP relaxation rounded, greedy), merge the placements of the few
+          best, solve the ILP exactly on that small set (HiGHS), keep the best.
+    \item \textbf{Simulated annealing} (Kirkpatrick et al.\ 1983): replace the pattern at
+          one node by another that fits; inputs it now needs get their cheapest pattern,
+          parts no longer needed are freed. Accept a change $\Delta$ in area if
+          $\Delta \le 0$, else with probability $e^{-\Delta/T}$; cool $T$.
+    \item \textbf{Greedy}: cheapest pattern first, no look-ahead (a baseline).
+    \item \textbf{Trees}: the six public cases and generated trees of 50--2000 nodes,
+          with the same placements as the DP, so the DP's area is the optimum.
+  \end{itemize}
+  \src{experiments/dag\_cover.py, sa.py, run\_trees.py}
+\end{frame}
+\fi
+
+\begin{frame}[label=whydp]{Trees: why the DP wins, and what would beat it}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{The DP wins on trees}
+      \begin{itemize}\small
+        \item Optimal by construction, in linear time: 0.09 s at 2000 nodes.
+        \item The LP relaxation is integral on every tree we ran, so the ILP and CMSA
+              reach the same area, 3--15$\times$ slower.
+        \item SA reaches the optimum with enough time (10 s), not in 1 s.
+        \item Greedy has no look-ahead: 17--50\% larger.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \textbf{The match set matters more than the search}
+      \begin{itemize}\small
+        \item Same trees as AIGs, matches found on 5-input \emph{cuts} by function, both
+              phases (as ABC does).
+        \item Then SA reaches \alert{67--78\%} of the DP's area: covers the nine
+              structural patterns cannot express (and INV pairs cancel).
+        \item So a better mapper needs richer matching, not a better search; this
+              leads to DAGs.
+      \end{itemize}
+      \src{experiments/results/trees\_cuts/summary.md (median, 50--2000 nodes)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\iftalk
+% Talk only: the full deck explains the DAG program on the next slides instead.
+\begin{frame}[label=dagbrief]{From trees to real circuits}
+  \begin{itemize}
+    \item Real netlists are DAGs: a signal can feed several gates, so they are not trees.
+    \item The tree program generalizes: one 0/1 variable per match, and ``every node
+          covered exactly once'' becomes ``every signal a used gate reads is made by a
+          used gate''. SA and CMSA run on it unchanged.
+    \item Matches come from 5-input cuts, matched by function (as ABC does).
+    \item Setup: 20 circuits (11 ISCAS'85, 9 EPFL, up to 57,247 AND nodes); both searches
+          start from Yosys/ABC's area-oriented netlist with our nine cells; every result
+          simulated against the circuit.
+  \end{itemize}
+  \src{Details: slides.pdf (full deck); experiments/dag\_cover.py, experiments/README.md}
+\end{frame}
+\fi
+
+\begin{frame}[label=dag]{From trees to DAGs: ``covered once'' is not the right rule}
+  \begin{columns}[T]
+    \begin{column}{0.36\textwidth}
+      \centering
+      \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+        \node[pi] (a) at (0,0) {a};
+        \node[pi] (b) at (1.2,0) {b};
+        \node[nd] (n) at (0.6,1.1) {n = a$\cdot$b};
+        \node[nd] (p) at (-0.3,2.3) {p = n$\cdot$c};
+        \node[nd] (q) at (1.5,2.3) {q = n$\cdot$d};
+        \node[pi] (c) at (-1.2,1.1) {c};
+        \node[pi] (d) at (2.4,1.1) {d};
+        \draw[ed] (a) -- (n); \draw[ed] (b) -- (n);
+        \draw[ed] (n) -- (p); \draw[ed] (n) -- (q);
+        \draw[ed] (c) -- (p); \draw[ed] (d) -- (q);
+      \end{tikzpicture}\\[2pt]
+      \scriptsize n has \textbf{two} readers
+    \end{column}
+    \begin{column}{0.62\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{Covered once, but broken}: p's gate swallows n (NAND3 of a, b, c),
+              q's gate reads n as a wire, which no gate makes. $Ax=\mathbf 1$ holds.
+        \item \textbf{Covered twice, and best}: NAND3(a,b,c) and NAND3(a,b,d) build a$\cdot$b
+              twice (area 10, the optimum the ILP finds). $Ax=\mathbf 1$ forbids it.
+      \end{itemize}
+      \textbf{The DAG rule}: \emph{every signal a used gate reads is made by a used gate}
+      \[
+        \sum_{k\,\text{makes}\,s} x_k \ge 1 \;\;(s \text{ an output}),\qquad
+        \sum_{k\,\text{makes}\,s} x_k \ge x_j \;\;(j \text{ reads } s)
+      \]
+      Nodes inside a gate get no row: they may be covered 0, 1 or many times. On a tree
+      this has the same optimum as $Ax = \mathbf 1$ (Rudell's binate covering).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=aig2ilp]{From an AIG to the 0/1 program}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}\scriptsize
+        \item \textbf{Graph}: an AND-inverter graph; inversion is a complemented edge, so
+              every node has two \emph{signals} (its two phases).
+        \item \textbf{Cuts}: per node, up to 24 sets of $\le 5$ leaves that separate it
+              from the inputs, each with its truth table.
+        \item \textbf{Matches}: every library cell whose function (pins permuted and
+              complemented) equals a cut's function or its complement; one INV per
+              signal from the other phase.
+        \item \textbf{Variables}: $x_j$ per match, $z_s$ per signal (``$s$ is made'').
+        \item \textbf{Rows}: made $\Rightarrow$ some producer used; used $\Rightarrow$ its
+              inputs made; outputs made; an INV reads a real gate; at most one gate per
+              node (tightens the LP).
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \small
+      \textbf{The example of the last slide}: 3 AND nodes, 21 matches, 29 rows.
+      Optimum (HiGHS): NAND3(a,b,c) $\to\bar p$, INV $\to p$, NAND3(a,b,d)
+      $\to \bar q$: area 10; greedy: 21.
+
+      \medskip
+      \textbf{Starting from Yosys}: its mapper works on a choice network, so we rebuild
+      the graph from Yosys's own netlist (each cell expanded into its pattern). Every
+      Yosys cell is then a match, and Yosys's netlist is a valid start for CMSA and
+      SA.
+      \src{experiments/library.py, aig\_io.py, dag\_cover.py (DagProblem; each row is
+           explained in its comment)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=dagsetup]{DAG benchmarks: setup}
+  \begin{itemize}
+    \item \textbf{20 circuits}: all 11 ISCAS'85 (c17 \dots c7552) and 9 EPFL (adder,
+          arbiter, bar, cavlc, ctrl, dec, div, i2c, int2float); up to 57{,}247 AND
+          nodes (div).
+    \item \textbf{Yosys's ABC script} with our nine cells as the library:
+          \begin{itemize}\small
+            \item \emph{default}: \texttt{\&nf} maps for the best delay, recovers area
+                  under it;
+            \item \emph{area-oriented}: \texttt{\&nf -R 1000}; the \alert{start and the
+                  baseline} of every ratio.
+          \end{itemize}
+    \item \textbf{CMSA} (construct step with no solver, Adam, L-BFGS-B or the LP) and
+          \textbf{SA} (1, 10, 30 s; 4 chains $\times$ 10 s), area only.
+    \item Every netlist is simulated against the circuit: all 340 passed.
+  \end{itemize}
+  \src{experiments/run\_cmsa.py, run\_sa.py, yosys\_abc.py}
+\end{frame}
+
+\begin{frame}[label=cmsaresults]{DAGs: CMSA from area-oriented Yosys}
+  \begin{columns}[c]
+    \begin{column}{0.64\textwidth}
+      \includegraphics[width=\textwidth]{cmsa/area.png}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \scriptsize Geometric means, 20 circuits, Yosys (area) = 1; smaller = circuits
+      below it\\[2pt]
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        method & area & delay & smaller \\ \midrule
+        Yosys (default) & 1.114 & 0.728 & 0 \\
+        start & 0.996 & 0.999 & 14 \\
+        CMSA (none) & 0.995 & 0.998 & 14 \\
+        CMSA (adam) & 0.992 & 1.016 & 15 \\
+        CMSA (lbfgsb) & 0.992 & 1.019 & 16 \\
+        CMSA (lp) & 0.992 & 0.992 & 16 \\
+        \bottomrule
+      \end{tabular}\\[3pt]
+      Best: c432 $-3.2\%$, adder smaller \emph{and} faster (3052 at delay 443 against
+      3066 at 507). No gain on c17, c499, c1355, dec.
+      \src{experiments/results/cmsa/summary.md}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=saresults]{DAGs: simulated annealing from area-oriented Yosys}
+  \begin{columns}[c]
+    \begin{column}{0.6\textwidth}
+      \includegraphics[width=\textwidth]{sa/area.png}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \scriptsize Geometric means, 20 circuits, Yosys (area) = 1; smaller = circuits
+      below it\\[2pt]
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        method & area & delay & smaller \\ \midrule
+        SA (1 s) & 0.993 & 1.015 & 15 \\
+        SA (10 s) & 0.986 & 1.011 & 16 \\
+        SA (30 s) & \textbf{0.981} & 1.022 & 16 \\
+        4$\times$10 s, start+3 rand. & 0.982 & 1.019 & 17 \\
+        4$\times$10 s, 4 seeds & 0.983 & 1.017 & 16 \\
+        \bottomrule
+      \end{tabular}\\[3pt]
+      Best: c6288 $-6.8\%$ (6076 against 6517), c432 $-4.3\%$, bar $-3.6\%$.
+      div: $-2\%$ area but $+29\%$ delay.
+      \src{experiments/results/sa/summary.md}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=won]{What won, and where it loses}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Trees}: the \alert{DP}. Optimal and linear; the ILP's LP is integral there,
+      so exact search only adds time; SA needs seconds to tie.
+
+      \medskip
+      \textbf{DAGs}: \alert{SA}, 1.9\% smaller than area-oriented Yosys on average (up
+      to 6.8\%), CMSA 0.8\%.
+      \begin{itemize}\small
+        \item SA's move is cheap (only the changed logic is recounted), so it makes
+              $10^5$ moves/s and escapes local minima; CMSA's exact search only sees the
+              matches its few incumbents used.
+        \item Against \emph{default} Yosys the same covers are 11--12\% smaller: most of
+              that is Yosys trading area for delay, not our search.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \textbf{Where they lose}
+      \begin{itemize}\small
+        \item \textbf{Time}: tens of seconds per circuit against about 1 s for Yosys
+              (geometric-mean time ratio: CMSA 109, SA 182--500).
+        \item \textbf{Delay}: the search is area-only; SA's delay grows 1--2\% on
+              average, 29\% on div.
+        \item \textbf{No certificate}: LP and ILP lower bounds were too weak to say how
+              close we are (c432: LP 97.6, ILP after 60 s 211, against 334; see
+              experiments/README.md).
+        \item Ties on c17, c1355 and dec: nothing to gain there.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=limits]{What does not work yet, and conclusions}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Limits}
+      \begin{itemize}\small
+        \item \texttt{run.py} covers trees only (DAGs are a non-goal); the DAG mappers
+              live in \texttt{experiments/}.
+        \item SA and CMSA optimise area only; an area--delay search (fronts by
+              $\varepsilon$-constraint, NSGA-II, Pareto local search) was tried and
+              dropped: it did not clearly beat Yosys's own delay settings.
+        \item Time-limited SA runs vary slightly from run to run.
+        \item Run times are on a laptop whose clock drops under sustained load.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \textbf{Conclusions}
+      \begin{itemize}\small
+        \item The DP solves the project's problem exactly: 50/50 on the grader, 21 ms
+              at 2000 nodes in area mode.
+        \item The timing mode's cost follows the number of arrival times it keeps,
+              which follows the tree's depth.
+        \item On real DAGs, searching on top of Yosys's area-oriented answer still finds
+              smaller covers on 17 of 20 circuits, by up to 6.8\% (SA best: 1.9\% on
+              average).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=refs]{References}
+  \scriptsize
+  \begin{enumerate}
+    \item K.~Keutzer, ``DAGON: Technology binding and local optimization by DAG matching,''
+          \emph{Proc.\ 24th Design Automation Conference (DAC)}, 1987.
+    \item R.~Rudell, ``Logic Synthesis for VLSI Design,'' PhD thesis, UC Berkeley, 1989
+          (UCB/ERL M89/49).
+    \item A.~Mishchenko, S.~Chatterjee, R.~Brayton, ``Improvements to technology mapping
+          for LUT-based FPGAs,'' \emph{Proc.\ FPGA}, 2006.
+    \item A.~Mishchenko, S.~Cho, S.~Chatterjee, R.~Brayton, ``Combinational and sequential
+          mapping with priority cuts,'' \emph{Proc.\ ICCAD}, 2007.
+    \item S.~Liao, S.~Devadas, ``Solving covering problems using LPR-based lower bounds,''
+          \emph{Proc.\ DAC}, 1997.
+    \item C.~Blum, P.~Pinacho, M.~L\'opez-Ib\'a\~nez, J.~A.~Lozano, ``Construct, Merge,
+          Solve \& Adapt: A new general algorithm for combinatorial optimization,''
+          \emph{Computers \& Operations Research} 65, 2016.
+    \item S.~Kirkpatrick, C.~D.~Gelatt, M.~P.~Vecchi, ``Optimization by simulated
+          annealing,'' \emph{Science} 220(4598), 1983.
+    \item C.~Wolf, Yosys Open SYnthesis Suite, \url{https://yosyshq.net/yosys/};
+          Berkeley Logic Synthesis and Verification Group, ABC,
+          \url{https://github.com/berkeley-abc/abc}.
+    \item Benchmarks: ISCAS'85 (F.~Brglez, H.~Fujiwara, ISCAS 1985); EPFL combinational
+          benchmark suite (L.~Amar\`u, P.-E.~Gaillardon, G.~De~Micheli, IWLS 2015).
+    \item Solver: HiGHS through SciPy (\texttt{scipy.optimize.milp}, \texttt{linprog}).
+  \end{enumerate}
+\end{frame}

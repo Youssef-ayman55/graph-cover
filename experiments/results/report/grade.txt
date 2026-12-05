@@ -1,0 +1,23 @@
+== cover final submission  submission: C:\Users\youss\Downloads\DD2_Project_2
+
+-- core cases
+PASS  nand2
+PASS  nor2
+PASS  xor2
+PASS  notxor
+
+-- full cases
+PASS  aoi21
+PASS  late/timing
+
+Visualization (run.py draw):
+PASS  aoi21_draw  -- 36 shapes, all 4 names labelled
+
+Automatic score (slides and presentation 15, GitHub history 10 and the interview 15 are marked by hand;
+ the intermediate checkpoint's 10 come from a run of --only core on November 26):
+  core cases              4/4   10.0 / 10
+  full cases              2/2   30.0 / 30
+  visualization           1/1   10.0 / 10
+  total                         50.0 / 50
+
+cover final submission: 7/7 passed

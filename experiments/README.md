@@ -39,6 +39,7 @@ area-oriented Yosys's 345).
 | `run_sa.py` | Experiment 2: simulated annealing from area-oriented Yosys, on the same circuits |
 | `gen_trees.py` | Random subject trees in the Option 5 format (deep or balanced; `--read-once` gives every leaf inputs of its own) |
 | `run_trees.py` | SA and CMSA against the DP on trees: public cases and generated trees of 50 to 2000 nodes |
+| `report_items.py` | The handout's Report items from the submitted `run.py`, `dp_cover.py` and `pattern_lib.py`: late.txt's two covers and pictures, its area-delay curve, the one-order AND2 miss, run times of both modes |
 | `tree_problem.py` | The covering problem of one tree with the DP's own pattern matches (`pattern_lib.match`), for SA and CMSA |
 | `test_cmsa.py`, `test_sa.py`, `test_trees.py` | Tests |
 | `benchmarks/` | ISCAS'85 and EPFL circuits, unchanged from their public sources (see its README) |
@@ -52,7 +53,10 @@ phase, is available); minimise the area `sum area_j x_j` such that every needed 
 has a producer, every used match has its inputs, an INV of a node reads a real gate of
 the other phase, and every output is made.  Two kinds of rows tighten the relaxation
 without losing an area-optimal cover (at most one gate per node; aggregated input
-needs).  This is Rudell's binate-covering form of DAG covering.
+needs).  The idea is Rudell's: DAG covering as binate covering (a variable per match,
+clauses for what must be made and for each used match's inputs); the linear rows with a
+signal variable in between, the two phases, the INV row and the tightening rows are this
+code's (the comment in `DagProblem.__init__` explains each row).
 
 **Which Yosys.**  Yosys's default `abc` script ends in ABC's mapper `&nf` with its
 defaults: it maps for the best delay and recovers area only where that keeps the delay.
@@ -209,6 +213,20 @@ result can change a little from run to run (and when other work shares the CPU).
 2026-12-05 run, a 60 s HiGHS solve (the lower-bound trial) ran while SA was on c2670 and
 c3540.
 
+    python experiments/report_items.py --cases <handout>/tests/cover/visible
+
+writes `experiments/results/report/`: `late_map.txt`, `late_delay.txt` and their `.svg`
+pictures (through `run.py map/delay/draw`); `late_curve.csv` and `late_curve.png` (every
+cover of late.txt listed with `pattern_lib.match`, the smallest area for each root
+arrival); `aoi21_swapped.txt` (aoi21 with t4's inputs swapped, mapped with a matcher that
+tries each AND2 in the pattern's order only; the submitted matcher is restored
+afterwards); `runtime.csv` and `runtime.png` (both modes on deep and balanced trees of 50
+to 2000 nodes, input arrivals 0, 0..10 and 0..50, median of 3 runs, with the number of
+arrival times kept per signal); and `summary.md`.  `--late-only` redoes items 1 and 2 only (without rerunning the
+run-time measurements) and leaves `summary.md` as it is.  The slides (`slides/`, built with
+`pdflatex`; `slides/make_figures.py` turns the SVG pictures into PDFs) take their numbers
+and pictures from these files.
+
 ## Tests
 
     python -m unittest discover -s experiments -p "test_*.py" -v
@@ -235,8 +253,8 @@ and that every cover from greedy, LP, SA and CMSA is valid and none is smaller t
   Adapt: A new general algorithm for combinatorial optimization," *Computers &
   Operations Research* 65, 2016.
 * R. Rudell, "Logic Synthesis for VLSI Design," PhD thesis, UC Berkeley, 1989
-  (UCB/ERL M89/49): DAG covering as binate covering, which the 0/1 program writes as
-  linear rows.
+  (UCB/ERL M89/49): DAG covering as binate covering; the 0/1 program here writes that
+  idea as linear rows of its own (see `DagProblem.__init__`).
 * S. Liao and S. Devadas, "Solving covering problems using LPR-based lower bounds,"
   DAC 1997: binate covering (technology mapping among the uses) with lower bounds from
   the LP relaxation.

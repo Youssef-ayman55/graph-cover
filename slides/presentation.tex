@@ -1,0 +1,10 @@
+% The 10-minute talk (presentation.pdf): a subset of the full deck's frames.
+% Build:  pdflatex presentation.tex  (twice), from slides/.
+\documentclass[aspectratio=169, 10pt]{beamer}
+\input{preamble}
+\talktrue
+\metroset{numbering=counter}  % the full deck's frame numbers, without a total
+\includeonlyframes{title,why,io,library,areadp,timingdp,demo,late,curve,ilptree,altbrief,whydp,dagbrief,saresults,won}
+\begin{document}
+\input{deck}
+\end{document}

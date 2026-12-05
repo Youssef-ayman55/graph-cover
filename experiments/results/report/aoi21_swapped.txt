@@ -1,0 +1,7 @@
+# aoi21.txt with t4's inputs swapped (our own): AND2 of two INVs, one INV over an AND2.
+.inputs a b c
+.node t1 AND2 b c
+.node t2 INV t1
+.node t3 INV a
+.node t4 AND2 t2 t3
+.root t4
