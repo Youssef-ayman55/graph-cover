@@ -476,8 +476,8 @@ XNOR2 n07
 
       \medskip
       Solved exactly with HiGHS (\texttt{scipy.optimize.milp}); its \textbf{LP
-      relaxation} ($0 \le x \le 1$) came out at the DP's area on \alert{every tree we
-      ran}.
+      relaxation} ($0 \le x \le 1$) equals the DP's area on every tree:
+      \alert{proved, and confirmed on every tree we ran}.
     \end{column}
   \end{columns}
 \end{frame}
@@ -604,31 +604,15 @@ XNOR2 n07
 \end{frame}
 \fi
 
-\begin{frame}[label=whydp]{Trees: why the DP wins, and what would beat it}
-  \begin{columns}[T]
-    \begin{column}{0.5\textwidth}
-      \textbf{The DP wins on trees}
-      \begin{itemize}\small
-        \item Optimal by construction, in linear time: 0.09 s at 2000 nodes.
-        \item The LP relaxation is integral on every tree we ran, so the ILP and CMSA
-              reach the same area, 3--15$\times$ slower.
-        \item SA reaches the optimum with enough time (10 s), not in 1 s.
-        \item Greedy has no look-ahead: 17--50\% larger.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.47\textwidth}
-      \textbf{The match set matters more than the search}
-      \begin{itemize}\small
-        \item Same trees as AIGs, matches found on 5-input \emph{cuts} by function, both
-              phases (as ABC does).
-        \item Then SA reaches \alert{67--78\%} of the DP's area: covers the nine
-              structural patterns cannot express (and INV pairs cancel).
-        \item So a better mapper needs richer matching, not a better search; this
-              leads to DAGs.
-      \end{itemize}
-      \src{experiments/results/trees\_cuts/summary.md (median, 50--2000 nodes)}
-    \end{column}
-  \end{columns}
+\begin{frame}[label=whydp]{Trees: why the DP wins}
+  \begin{itemize}
+    \item Optimal by construction, in linear time: 0.09 s at 2000 nodes.
+    \item The LP relaxation is integral on trees (proved, and confirmed on every tree we
+          ran), so the ILP and CMSA reach the same area, 3--15$\times$ slower.
+    \item SA reaches the optimum with enough time (10 s), not in 1 s.
+    \item Greedy has no look-ahead: 17--50\% larger.
+  \end{itemize}
+  \src{experiments/results/trees/summary.md (median, 50--2000 nodes)}
 \end{frame}
 
 \iftalk
@@ -765,12 +749,12 @@ XNOR2 n07
 \end{frame}
 
 \begin{frame}[label=saresults]{DAGs: simulated annealing from area-oriented Yosys}
-  \begin{columns}[c]
-    \begin{column}{0.6\textwidth}
+  \begin{columns}[c, totalwidth=0.86\textwidth]
+    \begin{column}{0.48\textwidth}
       \includegraphics[width=\textwidth]{sa/area.png}
     \end{column}
-    \begin{column}{0.38\textwidth}
-      \scriptsize Geometric means, 20 circuits, Yosys (area) = 1; smaller = circuits
+    \begin{column}{0.37\textwidth}
+      \scriptsize\setlength{\tabcolsep}{4pt}Geometric means, 20 circuits, Yosys (area) = 1; smaller = circuits
       below it\\[2pt]
       \begin{tabular}{@{}lrrr@{}}
         \toprule
@@ -778,7 +762,7 @@ XNOR2 n07
         SA (1 s) & 0.993 & 1.015 & 15 \\
         SA (10 s) & 0.986 & 1.011 & 16 \\
         SA (30 s) & \textbf{0.981} & 1.022 & 16 \\
-        4$\times$10 s, start+3 rand. & 0.982 & 1.019 & 17 \\
+        4$\times$10 s, start+3 rnd & 0.982 & 1.019 & 17 \\
         4$\times$10 s, 4 seeds & 0.983 & 1.017 & 16 \\
         \bottomrule
       \end{tabular}\\[3pt]
