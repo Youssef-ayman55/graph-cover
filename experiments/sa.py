@@ -169,10 +169,12 @@ class _State:
 
 
 def anneal(prob, start, time_limit=10.0, seed=0, max_moves=None, warmup=300,
-           greedy_fill=0.9, fill_guess=None, accept_end=1e-3):
+           greedy_fill=0.9, fill_guess=None, accept_end=1e-3, callback=None):
     """Simulated annealing from the cover `start`.  Stops after time_limit seconds, or
     after max_moves moves when given (then the schedule follows the moves, so a run is
-    reproducible).  Returns a result dict like dag_cover's solvers."""
+    reproducible).  Returns a result dict like dag_cover's solvers.  callback, when
+    given, is called at every temperature step (every 64 moves) as
+    callback(moves, temperature, area, best_area, accepted) (used by demo.py)."""
     t0 = time.perf_counter()
     rng = random.Random(seed)
     if fill_guess is None:
@@ -209,6 +211,8 @@ def anneal(prob, start, time_limit=10.0, seed=0, max_moves=None, warmup=300,
             if frac >= 1.0:
                 break
             temp = t_start * (t_end / t_start) ** frac
+            if callback is not None:
+                callback(moves, temp, st.area, best_area, accepted)
         a = st.area
         d = st.move()
         moves += 1

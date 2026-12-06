@@ -40,6 +40,7 @@ area-oriented Yosys's 345).
 | `gen_trees.py` | Random subject trees in the Option 5 format (deep or balanced; `--read-once` gives every leaf inputs of its own) |
 | `run_trees.py` | SA and CMSA against the DP on trees: public cases and generated trees of 50 to 2000 nodes |
 | `report_items.py` | The handout's Report items from the submitted `run.py`, `dp_cover.py` and `pattern_lib.py`: late.txt's two covers and pictures, its area-delay curve, the one-order AND2 miss, run times of both modes |
+| `demo.py` | Live demo on one tree (`demo/dmix.txt`, the instructor's hidden timing case; `demo/mixed.txt` with `--file`): `dp` runs `run.py map` and `run.py delay`, prints them side by side, draws both and opens one page with the two pictures side by side; `lp` prints Adam's iterations on the plain LP relaxation (`--l2 0` by default; `--l2 1` adds the 0/1 penalty the DAG experiments use) with the L2 change of the solution; `sa` prints the temperature and area during 1 s of annealing. `--file` picks another tree |
 | `tree_problem.py` | The covering problem of one tree with the DP's own pattern matches (`pattern_lib.match`), for SA and CMSA |
 | `test_cmsa.py`, `test_sa.py`, `test_trees.py` | Tests |
 | `benchmarks/` | ISCAS'85 and EPFL circuits, unchanged from their public sources (see its README) |

@@ -561,30 +561,6 @@ XNOR2 n07
        later; on a tree it has the same covers and the same optimum.}
 \end{frame}
 
-\begin{frame}[label=treeresults]{Trees: area and run time}
-  \begin{columns}[c]
-    \begin{column}{0.62\textwidth}
-      \includegraphics[width=\textwidth]{trees/area.png}\\
-      \includegraphics[width=\textwidth]{trees/time.png}
-    \end{column}
-    \begin{column}{0.36\textwidth}
-      \tiny
-      \begin{tabular}{@{}lrr@{}}
-        \toprule
-        2000 nodes, median & area \% DP & seconds \\ \midrule
-        DP & 100.0 & 0.09 \\
-        greedy (deep / bal.) & 144 / 128.5 & 0.11 \\
-        LP relaxation & 100.0 & 0.27--0.48 \\
-        SA 1 s & 100.5 & 1.1 \\
-        SA 10 s & 100.0 & 10.1 \\
-        CMSA (LP) & 100.0 & 1.3 \\
-        \bottomrule
-      \end{tabular}
-      \src{experiments/results/trees/summary.md}
-    \end{column}
-  \end{columns}
-\end{frame}
-
 \iftalk
 % Talk only: the full deck has a slide for each of these.
 \begin{frame}[label=altbrief]{Two searches on the same program}
@@ -603,6 +579,33 @@ XNOR2 n07
   \src{experiments/dag\_cover.py, sa.py, run\_trees.py}
 \end{frame}
 \fi
+
+\begin{frame}[label=treeresults]{Trees: area and run time}
+  \begin{columns}[c, totalwidth=\textwidth]
+    \begin{column}{0.6\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{trees/area.png}\\
+      \includegraphics[width=\linewidth]{trees/time.png}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \scriptsize
+      \textbf{Trees of 2000 nodes}, median.\par\smallskip
+      \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}rr@{}}
+        \toprule
+        method & area \% DP & seconds \\ \midrule
+        DP & 100.0 & 0.09 \\
+        greedy$^*$ & 144 / 128.5 & 0.11 \\
+        LP relaxation & 100.0 & 0.27--0.48 \\
+        SA 1 s & 100.5 & 1.1 \\
+        SA 10 s & 100.0 & 10.1 \\
+        CMSA (LP) & 100.0 & 1.3 \\
+        \bottomrule
+      \end{tabular*}\par\smallskip
+      $^*$deep / balanced trees.
+      \src{experiments/results/trees/summary.md}
+    \end{column}
+  \end{columns}
+\end{frame}
 
 \begin{frame}[label=whydp]{Trees: why the DP wins}
   \begin{itemize}

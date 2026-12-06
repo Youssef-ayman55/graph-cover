@@ -1,0 +1,18 @@
+# Hidden: mixed tree using every pattern.
+.inputs a b c d e f g h
+.node k01 AND2 a b
+.node k02 INV k01
+.node k03 INV c
+.node k04 INV d
+.node k05 AND2 k03 k04
+.node k06 AND2 k02 k05
+.node k07 INV k06
+.node k08 INV e
+.node k09 AND2 f g
+.node k10 INV k09
+.node k11 AND2 k08 k10
+.node k12 INV h
+.node k13 INV k12
+.node k14 AND2 k11 k13
+.node k15 AND2 k07 k14
+.root k15

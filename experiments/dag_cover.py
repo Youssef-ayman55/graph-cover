@@ -371,10 +371,11 @@ def _result(prob, w, solve_time, **info):
 
 
 def adam(prob, budget=2000, rho=10.0, every=50, l2=1.0, ramp=200, lr=0.05, beta1=0.9,
-         beta2=0.999, eps=1e-8, seed=0, ftol=1e-6, viol_tol=0.02):
+         beta2=0.999, eps=1e-8, seed=0, ftol=1e-6, viol_tol=0.02, callback=None):
     """Projected Adam on the augmented Lagrangian, multipliers updated every `every`
     steps; converged when, at an update after the ramp, no row is violated by more than
-    viol_tol and the scaled cost c'.x changed by less than ftol relative."""
+    viol_tol and the scaled cost c'.x changed by less than ftol relative.  callback, when
+    given, is called after every step as callback(it, w, w_before) (used by demo.py)."""
     rng = np.random.default_rng(seed)
     t0 = time.perf_counter()
     c = _scaled_cost(prob)
@@ -388,8 +389,11 @@ def adam(prob, budget=2000, rho=10.0, every=50, l2=1.0, ramp=200, lr=0.05, beta1
         _, g = _lagrangian(prob, w, lam, rho, l2_now, c)
         m = beta1 * m + (1 - beta1) * g
         v = beta2 * v + (1 - beta2) * g * g
+        w_before = w
         w = np.clip(w - lr * (m / (1 - beta1 ** it)) / (np.sqrt(v / (1 - beta2 ** it)) + eps),
                     0.0, 1.0)
+        if callback is not None:
+            callback(it, w, w_before)
         if it % every == 0:
             lam = np.maximum(0.0, lam + rho * (prob.b - prob.G @ w))
             cost = float(c @ w[: prob.n_x])
