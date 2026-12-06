@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="986" viewBox="0 0 700 986" font-family="Helvetica, Arial, sans-serif">
+<title>Total area 15, root arrival 6 (area mode): tie.txt</title>
+<rect x="0" y="0" width="700" height="986" fill="#ffffff"/>
+<text x="30" y="46" font-size="18" font-weight="bold" fill="#1f1f1f">Total area 15, root arrival 6 (area mode): tie.txt</text>
+<rect x="30" y="64" width="22" height="14" rx="3" fill="#f28e2b" fill-opacity="0.25" stroke="#f28e2b" stroke-width="2"/>
+<text x="60" y="76" font-size="12" fill="#5f5f5f">NAND2 x1  (area 3, delay 1)</text>
+<rect x="273" y="64" width="22" height="14" rx="3" fill="#edc948" fill-opacity="0.25" stroke="#edc948" stroke-width="2"/>
+<text x="303" y="76" font-size="12" fill="#5f5f5f">AOI21 x1  (area 4, delay 2)</text>
+<rect x="30" y="88" width="22" height="14" rx="3" fill="#ff9da7" fill-opacity="0.25" stroke="#ff9da7" stroke-width="2"/>
+<text x="60" y="100" font-size="12" fill="#5f5f5f">XNOR2 x1  (area 8, delay 3)</text>
+<ellipse cx="284" cy="95" rx="11" ry="7" fill="#f2f2f2" stroke="#8a8a8a"/>
+<text x="303" y="100" font-size="12" fill="#5f5f5f">primary input</text>
+<line x1="418" y1="95" x2="440" y2="95" stroke="#1f1f1f" stroke-width="4"/>
+<text x="448" y="100" font-size="12" fill="#5f5f5f">inside one pattern</text>
+<line x1="30" y1="119" x2="52" y2="119" stroke="#8a8a8a" stroke-width="1.3"/>
+<text x="60" y="124" font-size="12" fill="#5f5f5f">gate input</text>
+<line x1="470.0" y1="189.0" x2="470.0" y2="247.0" stroke="#f28e2b" stroke-width="5" stroke-linecap="round"/>
+<line x1="470.0" y1="281.0" x2="350.0" y2="323.0" stroke="#8a8a8a" stroke-width="1.3"/>
+<line x1="470.0" y1="281.0" x2="590.0" y2="343.0" stroke="#8a8a8a" stroke-width="1.3"/>
+<line x1="350.0" y1="373.0" x2="230.0" y2="431.0" stroke="#edc948" stroke-width="5" stroke-linecap="round"/>
+<line x1="350.0" y1="373.0" x2="470.0" y2="431.0" stroke="#edc948" stroke-width="5" stroke-linecap="round"/>
+<line x1="230.0" y1="465.0" x2="230.0" y2="507.0" stroke="#8a8a8a" stroke-width="1.3"/>
+<line x1="230.0" y1="557.0" x2="150.0" y2="615.0" stroke="#ff9da7" stroke-width="5" stroke-linecap="round"/>
+<line x1="230.0" y1="557.0" x2="310.0" y2="615.0" stroke="#ff9da7" stroke-width="5" stroke-linecap="round"/>
+<line x1="150.0" y1="649.0" x2="150.0" y2="707.0" stroke="#ff9da7" stroke-width="5" stroke-linecap="round"/>
+<line x1="150.0" y1="741.0" x2="110.0" y2="803.0" stroke="#8a8a8a" stroke-width="1.3"/>
+<line x1="150.0" y1="741.0" x2="190.0" y2="799.0" stroke="#ff9da7" stroke-width="5" stroke-linecap="round"/>
+<line x1="190.0" y1="833.0" x2="190.0" y2="895.0" stroke="#8a8a8a" stroke-width="1.3"/>
+<line x1="310.0" y1="649.0" x2="310.0" y2="707.0" stroke="#ff9da7" stroke-width="5" stroke-linecap="round"/>
+<line x1="310.0" y1="741.0" x2="270.0" y2="799.0" stroke="#ff9da7" stroke-width="5" stroke-linecap="round"/>
+<line x1="310.0" y1="741.0" x2="350.0" y2="803.0" stroke="#8a8a8a" stroke-width="1.3"/>
+<line x1="270.0" y1="833.0" x2="270.0" y2="895.0" stroke="#8a8a8a" stroke-width="1.3"/>
+<line x1="470.0" y1="465.0" x2="470.0" y2="523.0" stroke="#edc948" stroke-width="5" stroke-linecap="round"/>
+<line x1="470.0" y1="557.0" x2="430.0" y2="619.0" stroke="#8a8a8a" stroke-width="1.3"/>
+<line x1="470.0" y1="557.0" x2="510.0" y2="619.0" stroke="#8a8a8a" stroke-width="1.3"/>
+<rect x="438.0" y="155.0" width="64" height="34" rx="5" fill="#f28e2b" fill-opacity="0.22" stroke="#f28e2b" stroke-width="3"/>
+<text x="470.0" y="170.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#1f1f1f">n13</text>
+<text x="470.0" y="184.0" font-size="10" text-anchor="middle" fill="#5f5f5f">INV</text>
+<rect x="438.0" y="139.0" width="64" height="16" rx="4" fill="#f28e2b"/>
+<text x="470.0" y="151.0" font-size="10" font-weight="bold" text-anchor="middle" fill="#1f1f1f">NAND2 t=6</text>
+<rect x="438.0" y="247.0" width="64" height="34" rx="5" fill="#f28e2b" fill-opacity="0.22" stroke="#f28e2b" stroke-width="1.5"/>
+<text x="470.0" y="262.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#1f1f1f">n12</text>
+<text x="470.0" y="276.0" font-size="10" text-anchor="middle" fill="#5f5f5f">AND2</text>
+<rect x="318.0" y="339.0" width="64" height="34" rx="5" fill="#edc948" fill-opacity="0.22" stroke="#edc948" stroke-width="3"/>
+<text x="350.0" y="354.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#1f1f1f">n11</text>
+<text x="350.0" y="368.0" font-size="10" text-anchor="middle" fill="#5f5f5f">AND2</text>
+<rect x="318.0" y="323.0" width="64" height="16" rx="4" fill="#edc948"/>
+<text x="350.0" y="335.0" font-size="10" font-weight="bold" text-anchor="middle" fill="#1f1f1f">AOI21 t=5</text>
+<rect x="198.0" y="431.0" width="64" height="34" rx="5" fill="#edc948" fill-opacity="0.22" stroke="#edc948" stroke-width="1.5"/>
+<text x="230.0" y="446.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#1f1f1f">n08</text>
+<text x="230.0" y="460.0" font-size="10" text-anchor="middle" fill="#5f5f5f">INV</text>
+<rect x="198.0" y="523.0" width="64" height="34" rx="5" fill="#ff9da7" fill-opacity="0.22" stroke="#ff9da7" stroke-width="3"/>
+<text x="230.0" y="538.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#1f1f1f">n07</text>
+<text x="230.0" y="552.0" font-size="10" text-anchor="middle" fill="#5f5f5f">AND2</text>
+<rect x="198.0" y="507.0" width="64" height="16" rx="4" fill="#ff9da7"/>
+<text x="230.0" y="519.0" font-size="10" font-weight="bold" text-anchor="middle" fill="#1f1f1f">XNOR2 t=3</text>
+<rect x="118.0" y="615.0" width="64" height="34" rx="5" fill="#ff9da7" fill-opacity="0.22" stroke="#ff9da7" stroke-width="1.5"/>
+<text x="150.0" y="630.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#1f1f1f">n03</text>
+<text x="150.0" y="644.0" font-size="10" text-anchor="middle" fill="#5f5f5f">INV</text>
+<rect x="118.0" y="707.0" width="64" height="34" rx="5" fill="#ff9da7" fill-opacity="0.22" stroke="#ff9da7" stroke-width="1.5"/>
+<text x="150.0" y="722.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#1f1f1f">n02</text>
+<text x="150.0" y="736.0" font-size="10" text-anchor="middle" fill="#5f5f5f">AND2</text>
+<ellipse cx="110.0" cy="816.0" rx="24" ry="13" fill="#f2f2f2" stroke="#8a8a8a"/>
+<text x="110.0" y="820.0" font-size="12" text-anchor="middle" fill="#1f1f1f">e</text>
+<rect x="158.0" y="799.0" width="64" height="34" rx="5" fill="#ff9da7" fill-opacity="0.22" stroke="#ff9da7" stroke-width="1.5"/>
+<text x="190.0" y="814.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#1f1f1f">n01</text>
+<text x="190.0" y="828.0" font-size="10" text-anchor="middle" fill="#5f5f5f">INV</text>
+<ellipse cx="190.0" cy="908.0" rx="24" ry="13" fill="#f2f2f2" stroke="#8a8a8a"/>
+<text x="190.0" y="912.0" font-size="12" text-anchor="middle" fill="#1f1f1f">a</text>
+<rect x="278.0" y="615.0" width="64" height="34" rx="5" fill="#ff9da7" fill-opacity="0.22" stroke="#ff9da7" stroke-width="1.5"/>
+<text x="310.0" y="630.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#1f1f1f">n06</text>
+<text x="310.0" y="644.0" font-size="10" text-anchor="middle" fill="#5f5f5f">INV</text>
+<rect x="278.0" y="707.0" width="64" height="34" rx="5" fill="#ff9da7" fill-opacity="0.22" stroke="#ff9da7" stroke-width="1.5"/>
+<text x="310.0" y="722.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#1f1f1f">n05</text>
+<text x="310.0" y="736.0" font-size="10" text-anchor="middle" fill="#5f5f5f">AND2</text>
+<rect x="238.0" y="799.0" width="64" height="34" rx="5" fill="#ff9da7" fill-opacity="0.22" stroke="#ff9da7" stroke-width="1.5"/>
+<text x="270.0" y="814.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#1f1f1f">n04</text>
+<text x="270.0" y="828.0" font-size="10" text-anchor="middle" fill="#5f5f5f">INV</text>
+<ellipse cx="270.0" cy="908.0" rx="24" ry="13" fill="#f2f2f2" stroke="#8a8a8a"/>
+<text x="270.0" y="912.0" font-size="12" text-anchor="middle" fill="#1f1f1f">e</text>
+<ellipse cx="350.0" cy="816.0" rx="24" ry="13" fill="#f2f2f2" stroke="#8a8a8a"/>
+<text x="350.0" y="820.0" font-size="12" text-anchor="middle" fill="#1f1f1f">a</text>
+<rect x="438.0" y="431.0" width="64" height="34" rx="5" fill="#edc948" fill-opacity="0.22" stroke="#edc948" stroke-width="1.5"/>
+<text x="470.0" y="446.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#1f1f1f">n10</text>
+<text x="470.0" y="460.0" font-size="10" text-anchor="middle" fill="#5f5f5f">INV</text>
+<rect x="438.0" y="523.0" width="64" height="34" rx="5" fill="#edc948" fill-opacity="0.22" stroke="#edc948" stroke-width="1.5"/>
+<text x="470.0" y="538.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#1f1f1f">n09</text>
+<text x="470.0" y="552.0" font-size="10" text-anchor="middle" fill="#5f5f5f">AND2</text>
+<ellipse cx="430.0" cy="632.0" rx="24" ry="13" fill="#f2f2f2" stroke="#8a8a8a"/>
+<text x="430.0" y="636.0" font-size="12" text-anchor="middle" fill="#1f1f1f">d</text>
+<ellipse cx="510.0" cy="632.0" rx="24" ry="13" fill="#f2f2f2" stroke="#8a8a8a"/>
+<text x="510.0" y="636.0" font-size="12" text-anchor="middle" fill="#1f1f1f">b</text>
+<ellipse cx="590.0" cy="356.0" rx="24" ry="13" fill="#f2f2f2" stroke="#8a8a8a"/>
+<text x="590.0" y="360.0" font-size="12" text-anchor="middle" fill="#1f1f1f">a</text>
+</svg>

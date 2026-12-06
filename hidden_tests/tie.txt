@@ -1,0 +1,16 @@
+# Hidden: two covers of the root have equal area; the signature rule decides.
+.inputs a b d e
+.node n13 INV n12
+.node n12 AND2 n11 a
+.node n11 AND2 n08 n10
+.node n10 INV n09
+.node n09 AND2 d b
+.node n08 INV n07
+.node n07 AND2 n03 n06
+.node n06 INV n05
+.node n05 AND2 n04 a
+.node n04 INV e
+.node n03 INV n02
+.node n02 AND2 e n01
+.node n01 INV a
+.root n13

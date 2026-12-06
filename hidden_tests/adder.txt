@@ -1,0 +1,21 @@
+# Hidden: full-adder carry  ab + c(a + b)  AND-ed with XNOR(d, e).
+.inputs a b c d e
+.node c1 AND2 a b
+.node c2 INV c1
+.node c3 INV a
+.node c4 INV b
+.node c5 AND2 c3 c4
+.node c6 INV c5
+.node c7 AND2 c c6
+.node c8 INV c7
+.node c9 AND2 c2 c8
+.node c10 INV c9
+.node x1 INV e
+.node x2 AND2 d x1
+.node x3 INV x2
+.node x4 INV d
+.node x5 AND2 x4 e
+.node x6 INV x5
+.node x7 AND2 x3 x6
+.node r AND2 c10 x7
+.root r

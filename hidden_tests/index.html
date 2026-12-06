@@ -1,0 +1,75 @@
+<!DOCTYPE html><html><head><meta charset='utf-8'><title>Hidden cover cases</title><style>body{font-family:sans-serif;margin:24px}table{border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:4px 10px;text-align:left}.pass{color:#0a7d3b;font-weight:bold}.fail{color:#c0392b;font-weight:bold}section{margin:28px 0}img{max-width:100%;max-height:85vh}pre{background:#f6f6f6;padding:8px;display:inline-block;vertical-align:top;margin-right:24px}</style></head><body><h1>Hidden cover cases: run.py against the reference</h1><table><tr><th>case</th><th>nodes</th><th>command</th><th>our AREA</th><th>reference AREA</th><th>our DELAY</th><th>reference DELAY</th><th>exact match</th></tr><tr><td><a href='#mixed'>mixed</a></td><td>15</td><td>run.py map</td><td>25</td><td>25</td><td>-</td><td>-</td><td class='pass'>PASS</td></tr><tr><td><a href='#tie'>tie</a></td><td>13</td><td>run.py map</td><td>15</td><td>15</td><td>-</td><td>-</td><td class='pass'>PASS</td></tr><tr><td><a href='#adder'>adder</a></td><td>18</td><td>run.py map</td><td>22</td><td>22</td><td>-</td><td>-</td><td class='pass'>PASS</td></tr><tr><td><a href='#dmix'>dmix</a></td><td>30</td><td>run.py delay</td><td>39</td><td>39</td><td>8</td><td>8</td><td class='pass'>PASS</td></tr></table><p>4 of 4 hidden cases match the reference exactly.</p><section id='mixed'><h2>mixed (run.py map)</h2><pre><b>run.py output</b>
+AREA 25
+AND2 k14
+AND2 k15
+AOI21 k11
+INV k12
+INV k13
+NAND2 k02
+NAND2 k07
+NOR2 k05
+</pre><pre><b>reference</b>
+AREA 25
+AND2 k14
+AND2 k15
+AOI21 k11
+INV k12
+INV k13
+NAND2 k02
+NAND2 k07
+NOR2 k05
+</pre><div><img src='mixed.svg' alt='run.py draw: mixed'></div></section><section id='tie'><h2>tie (run.py map)</h2><pre><b>run.py output</b>
+AREA 15
+AOI21 n11
+NAND2 n13
+XNOR2 n07
+</pre><pre><b>reference</b>
+AREA 15
+AOI21 n11
+NAND2 n13
+XNOR2 n07
+</pre><div><img src='tie.svg' alt='run.py draw: tie'></div></section><section id='adder'><h2>adder (run.py map)</h2><pre><b>run.py output</b>
+AREA 22
+AND2 r
+NAND2 c10
+NAND2 c2
+OAI21 c8
+XNOR2 x7
+</pre><pre><b>reference</b>
+AREA 22
+AND2 r
+NAND2 c10
+NAND2 c2
+OAI21 c8
+XNOR2 x7
+</pre><div><img src='adder.svg' alt='run.py draw: adder'></div></section><section id='dmix'><h2>dmix (run.py delay)</h2><pre><b>run.py output</b>
+DELAY 8
+AREA 39
+INV n11
+INV n13
+INV n26
+NAND2 n09
+NAND2 n12
+NAND2 n15
+NAND2 n17
+NAND2 n28
+NAND3 n30
+NOR2 n20
+NOR2 n23
+XOR2 n25
+</pre><pre><b>reference</b>
+DELAY 8
+AREA 39
+INV n11
+INV n13
+INV n26
+NAND2 n09
+NAND2 n12
+NAND2 n15
+NAND2 n17
+NAND2 n28
+NAND3 n30
+NOR2 n20
+NOR2 n23
+XOR2 n25
+</pre><div><img src='dmix.svg' alt='run.py draw: dmix'></div></section></body></html>

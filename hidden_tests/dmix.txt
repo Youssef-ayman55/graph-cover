@@ -1,0 +1,34 @@
+# Hidden timing case: 30 nodes, XOR and XNOR structures, one late input.
+.inputs a b c e f
+.arrival e 2
+.node n30 INV n29
+.node n29 AND2 n28 n24
+.node n28 INV n27
+.node n27 AND2 n25 n26
+.node n26 INV n17
+.node n25 INV n07
+.node n24 AND2 n23 e
+.node n23 AND2 n21 n22
+.node n22 INV n20
+.node n21 INV c
+.node n20 AND2 n18 n19
+.node n19 INV e
+.node n18 INV e
+.node n17 INV n16
+.node n16 AND2 n15 n11
+.node n15 INV n14
+.node n14 AND2 n12 n13
+.node n13 INV b
+.node n12 INV n10
+.node n11 INV e
+.node n10 AND2 n09 b
+.node n09 INV n08
+.node n08 AND2 a f
+.node n07 AND2 n03 n06
+.node n06 INV n05
+.node n05 AND2 n04 c
+.node n04 INV a
+.node n03 INV n02
+.node n02 AND2 a n01
+.node n01 INV c
+.root n30
